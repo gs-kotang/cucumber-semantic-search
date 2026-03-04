@@ -194,9 +194,28 @@ If the model fails to download:
 
 ## Adding New Feature Files
 
-1. Add your `.feature` file to the `features/` directory
-2. Run `python scripts/generate_embeddings.py` to parse and embed the new scenarios
-3. The new scenarios will be available in the search UI
+When you add or modify Cucumber `.feature` files in the `features/` directory, you need to regenerate embeddings so that the database stays in sync with the test scenarios.
+
+From the project root:
+
+```bash
+# Activate the virtual environment
+source venv/bin/activate
+
+# Regenerate embeddings (parses all .feature files and refreshes DB rows)
+python scripts/generate_embeddings.py
+```
+
+This script will:
+- Parse all `.feature` files in the `features/` directory using the Gherkin parser
+- Extract scenarios and build the combined `scenario_text` for each scenario
+- Generate fresh vector embeddings using sentence-transformers
+- Truncate and repopulate the `cucumber_scenarios` table
+- Recompute the `scenario_tsv` full-text column for each row
+
+Because this is a small-scale POC (10–100 scenarios), the script **rebuilds all embeddings from scratch** for simplicity instead of doing incremental updates. For larger deployments, you could optimize this by only upserting changed/new scenarios.
+
+If you are using a remote PostgreSQL instance (for example, when deploying the Streamlit app), make sure your `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` environment variables (or values in `config.py`) point to that remote database before running the command.
 
 ## Limitations
 
