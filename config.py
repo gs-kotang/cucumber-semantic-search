@@ -25,6 +25,11 @@ STREAMLIT_PORT = int(os.getenv("STREAMLIT_PORT", "8501"))
 # Search configuration
 DEFAULT_TOP_K = int(os.getenv("DEFAULT_TOP_K", "5"))
 
+# Local LLM (Ollama / LM Studio / any OpenAI-compatible API)
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")  # Ollama default
+LLM_MODEL = os.getenv("LLM_MODEL", "llama3.2")
+RAG_TOP_K = int(os.getenv("RAG_TOP_K", "5"))  # number of similar scenarios to use as context
+
 def get_db_connection_string():
     """Get PostgreSQL connection string."""
     return f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"

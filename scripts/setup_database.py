@@ -71,6 +71,7 @@ def setup_schema():
             feature_name TEXT,
             scenario_name TEXT,
             scenario_text TEXT NOT NULL,
+            scenario_gherkin TEXT,
             embedding vector({EMBEDDING_DIMENSION}),
             scenario_tsv tsvector,
             created_at TIMESTAMP DEFAULT NOW()

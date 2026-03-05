@@ -48,11 +48,11 @@ def store_in_database(scenarios, embeddings):
         cursor.execute("TRUNCATE TABLE cucumber_scenarios")
         
         # Insert scenarios with embeddings
-        # Note: scenario_tsv is populated via to_tsvector on scenario_text
+        # Note: scenario_tsv is populated via to_tsvector on scenario_text; scenario_gherkin is raw Gherkin for RAG
         insert_sql = """
         INSERT INTO cucumber_scenarios 
-        (feature_file, feature_name, scenario_name, scenario_text, embedding, scenario_tsv)
-        VALUES (%s, %s, %s, %s, %s, to_tsvector('english', %s))
+        (feature_file, feature_name, scenario_name, scenario_text, scenario_gherkin, embedding, scenario_tsv)
+        VALUES (%s, %s, %s, %s, %s, %s, to_tsvector('english', %s))
         """
         
         for scenario, embedding in zip(scenarios, embeddings):
@@ -66,6 +66,7 @@ def store_in_database(scenarios, embeddings):
                     scenario["feature_name"],
                     scenario["scenario_name"],
                     scenario["scenario_text"],
+                    scenario.get("scenario_gherkin") or scenario["scenario_text"],
                     str(embedding_list),  # pgvector expects string representation
                     scenario["scenario_text"],
                 ),

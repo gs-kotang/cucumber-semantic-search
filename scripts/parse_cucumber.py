@@ -41,19 +41,26 @@ class CucumberParser:
                         scenario_name = scenario.get('name', '')
                         steps = self._extract_steps(scenario)
                         
-                        # Combine into scenario text
+                        # Combine into scenario text (for embedding/search)
                         scenario_text = self._build_scenario_text(
                             feature_name,
                             scenario_name,
                             steps
                         )
-                        
+                        # Raw Gherkin block (for RAG context so LLM sees real syntax)
+                        scenario_gherkin = self._build_scenario_gherkin(
+                            feature_name,
+                            scenario_name,
+                            scenario.get('steps', [])
+                        )
+
                         scenarios.append({
                             'feature_file': feature_file.name,
                             'feature_name': feature_name,
                             'feature_description': feature_description,
                             'scenario_name': scenario_name,
                             'scenario_text': scenario_text,
+                            'scenario_gherkin': scenario_gherkin,
                             'steps': steps
                         })
         
@@ -97,7 +104,22 @@ class CucumberParser:
             parts.append(steps_text)
         
         return '. '.join(parts)
-    
+
+    def _build_scenario_gherkin(
+        self, feature_name: str, scenario_name: str, steps: List[Dict]
+    ) -> str:
+        """Build raw Gherkin block for this scenario (for RAG context)."""
+        lines = []
+        if feature_name:
+            lines.append(f"Feature: {feature_name}")
+        lines.append(f"  Scenario: {scenario_name}")
+        for step in steps:
+            keyword = step.get('keyword', '').strip()
+            text = step.get('text', '').strip()
+            if keyword and text:
+                lines.append(f"    {keyword} {text}")
+        return '\n'.join(lines) if lines else ''
+
     def parse_all_features(self) -> List[Dict]:
         """Parse all feature files in the features directory."""
         all_scenarios = []

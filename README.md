@@ -9,6 +9,7 @@ This POC demonstrates how to:
 - Generate vector embeddings from test scenarios using sentence-transformers
 - Store embeddings in PostgreSQL with pgvector extension
 - Perform semantic search to find relevant test scenarios
+- **Generate new test cases (RAG)**: retrieve similar scenarios and use a local LLM to generate a new scenario
 - Provide an interactive web UI using Streamlit
 
 ## Architecture
@@ -114,6 +115,16 @@ The UI will open in your browser at `http://localhost:8501`
 3. View the results showing similar scenarios with similarity scores
 4. Use the sidebar to filter by feature file or adjust the number of results
 
+### Generating a test case (RAG)
+
+1. Open the **"✨ Generate test case"** tab in the Streamlit UI
+2. Ensure a local LLM is running (e.g. [Ollama](https://ollama.ai) with `ollama run llama3.2`)
+3. Describe the scenario you want (e.g. "User resets password via email and logs in with new password")
+4. Click **Generate test case**. The app retrieves similar scenarios from your corpus and asks the LLM to generate a new Gherkin scenario in the same style
+5. Optionally expand "Similar scenarios used as context" to see which scenarios were used
+
+**Configuration:** Set `LLM_BASE_URL` (default `http://localhost:11434/v1` for Ollama) and `LLM_MODEL` (e.g. `llama3.2`) in `.env` or `config.py`.
+
 ### Example Queries
 
 - "Is user registration tested?"
@@ -157,6 +168,9 @@ You can customize the system by modifying `config.py` or setting environment var
 - `EMBEDDING_MODEL`: Sentence transformer model (default: sentence-transformers/all-MiniLM-L6-v2)
 - `FEATURES_DIR`: Directory containing feature files (default: features)
 - `DEFAULT_TOP_K`: Default number of search results (default: 5)
+- `LLM_BASE_URL`: Local LLM API base URL (default: http://localhost:11434/v1 for Ollama)
+- `LLM_MODEL`: Model name for generation (default: llama3.2)
+- `RAG_TOP_K`: Number of similar scenarios to use as context when generating (default: 5)
 
 ## Technology Stack
 
@@ -168,6 +182,7 @@ You can customize the system by modifying `config.py` or setting environment var
 - **gherkin-official**: Parse Cucumber/Gherkin files
 - **psycopg2**: PostgreSQL adapter
 - **python-dotenv**: Environment configuration
+- **openai**: Client for OpenAI-compatible APIs (used for local LLM: Ollama, LM Studio, etc.)
 
 ## Troubleshooting
 
@@ -208,10 +223,13 @@ python scripts/generate_embeddings.py
 
 This script will:
 - Parse all `.feature` files in the `features/` directory using the Gherkin parser
-- Extract scenarios and build the combined `scenario_text` for each scenario
+- Extract scenarios and build the combined `scenario_text` for each scenario (used for embeddings and full-text search)
+- Store raw Gherkin for each scenario (`scenario_gherkin`) for RAG so the LLM sees real syntax
 - Generate fresh vector embeddings using sentence-transformers
 - Truncate and repopulate the `cucumber_scenarios` table
 - Recompute the `scenario_tsv` full-text column for each row
+
+If the database schema was updated (e.g. a new `scenario_gherkin` column), run `python scripts/setup_database.py` once to recreate the table, then run `python scripts/generate_embeddings.py` again.
 
 Because this is a small-scale POC (10–100 scenarios), the script **rebuilds all embeddings from scratch** for simplicity instead of doing incremental updates. For larger deployments, you could optimize this by only upserting changed/new scenarios.
 
