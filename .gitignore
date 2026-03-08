@@ -10,6 +10,11 @@ __pycache__/
 .vscode/
 .idea/
 
+# Environment and secrets (do not commit)
+.env
+.env.local
+.env.*.local
+
 # macOS
 .DS_Store
 
